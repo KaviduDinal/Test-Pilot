@@ -3,7 +3,7 @@ import { pgTable, integer,serial, text, timestamp } from "drizzle-orm/pg-core";
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   name: text("name"),
-  email: text("email").notNull().unique(),
+  email: text("email").unique(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   clerkUserId: text("clerk_user_id").notNull().unique(),
   credits: integer("credits").default(0).notNull(),

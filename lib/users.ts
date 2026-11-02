@@ -10,18 +10,20 @@ export async function createOrGetUser({
   email?: string | null;
   name?: string | null;
 }) {
-  const existing = await db.select().from(users).where(eq(users.clerkUserId, clerkUserId)).limit(1);
-  if (existing.length) return existing[0];
-
-  await db.insert(users).values({
+  const [user] = await db.insert(users).values({
     name: name ?? null,
-    email: email ?? '',
+    email: email ?? null,
     clerkUserId,
     credits: 0,
-  });
+  }).onConflictDoUpdate({
+    target: users.clerkUserId,
+    set: {
+      name: name ?? null,
+      email: email ?? null,
+    },
+  }).returning();
 
-  const created = await db.select().from(users).where(eq(users.clerkUserId, clerkUserId)).limit(1);
-  return created[0] ?? null;
+  return user ?? null;
 }
 
 export async function getUserByClerkId(clerkUserId: string) {
