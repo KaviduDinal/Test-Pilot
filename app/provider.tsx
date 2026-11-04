@@ -16,17 +16,9 @@ function Provider({
     useEffect(() => {
         if (!isSignedIn || !user) return;
 
-        const clerkUserId = user.id as string;
-        const email = (user.emailAddresses && user.emailAddresses[0]?.emailAddress) || user.primaryEmailAddress?.emailAddress || null;
-        const name = (user.firstName || user.fullName) ? `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.fullName || null : null;
-
         const createNewUser = async () => {
             try {
-                const result = await axios.post("/api/users", {
-                    clerkUserId: user.id,
-                    email: user.primaryEmailAddress?.emailAddress,
-                    name: user.fullName,
-                });
+                const result = await axios.post("/api/users");
                 setUserDetails(result.data?.user);
             } catch (err) {
                 console.error('Failed to create user', err);
