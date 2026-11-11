@@ -1,9 +1,5 @@
-import { SignUp } from "@clerk/nextjs";
+import AuthForm from "@/components/auth/AuthForm";
 
 export default function SignUpPage() {
-  return (
-    <main style={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>
-      <SignUp path="/sign-up" routing="path" signInUrl="/sign-in" />
-    </main>
-  );
+  return <AuthForm mode="signup" />;
 }

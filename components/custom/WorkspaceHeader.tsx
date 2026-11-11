@@ -1,23 +1,49 @@
-import React from 'react'
-import Image from 'next/image'
-import { UserButton } from '@clerk/nextjs'
+"use client";
+
+import { useContext, useState } from "react";
+import Image from "next/image";
+import { UserDetailContext } from "@/context/UserDetailContext";
 
 function WorkspaceHeader() {
+  const { userDetails } = useContext(UserDetailContext);
+  const [error, setError] = useState("");
+
+  async function signOut() {
+    setError("");
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) {
+        throw new Error("Unable to sign out");
+      }
+      window.location.assign("/sign-in");
+    } catch {
+      setError("Sign out failed. Please try again.");
+    }
+  }
+
   return (
-    <div className='flex w-full justify-between p-4'>
-        {/* Logo */}
-        <Image src={'/logo.svg'} alt='Logo' width={200} height={300} />
-        {/* menu option */}
-        <ul className='flex gap-5 text-xl'>
-            <li className='hover:text-green-600 cursor-pointer'>Workspace</li>
-            <li className='hover:text-green-600 cursor-pointer'>Pricing</li>
-            <li className='hover:text-green-600 cursor-pointer'>Support</li>    
+    <header className="flex w-full items-center justify-between p-4">
+      <Image src="/logo.svg" alt="Logo" width={200} height={300} />
+      <nav aria-label="Main navigation">
+        <ul className="flex gap-5 text-xl">
+          <li><a className="hover:text-green-600" href="/workspace">Workspace</a></li>
+          <li><a className="hover:text-green-600" href="/workspace#pricing">Pricing</a></li>
+          <li><a className="hover:text-green-600" href="/workspace#support">Support</a></li>
         </ul>
-        {/* UserButton */}
-        <UserButton />
-        {/* Profile */}
-    </div>
-  )
+      </nav>
+      <div className="flex items-center gap-3">
+        <span className="hidden text-sm text-zinc-500 sm:block">{userDetails?.email}</span>
+        <button
+          className="rounded border border-zinc-300 px-3 py-1 text-sm hover:bg-zinc-100"
+          onClick={signOut}
+          type="button"
+        >
+          Sign out
+        </button>
+      </div>
+      {error && <p className="sr-only" role="alert">{error}</p>}
+    </header>
+  );
 }
 
-export default WorkspaceHeader
+export default WorkspaceHeader;
