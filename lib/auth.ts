@@ -42,6 +42,8 @@ function parseRefreshToken(token: string) {
 async function createAccessToken(userId: number, sessionId: string) {
   return new SignJWT({})
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+    .setIssuer("test-pilot")
+    .setAudience("test-pilot-web")
     .setSubject(String(userId))
     .setJti(sessionId)
     .setIssuedAt()
@@ -125,7 +127,11 @@ export async function getAuthenticatedUser(): Promise<UserProfile | null> {
 
   let payload;
   try {
-    ({ payload } = await jwtVerify(token, getJwtSecret(), { algorithms: ["HS256"] }));
+    ({ payload } = await jwtVerify(token, getJwtSecret(), {
+      algorithms: ["HS256"],
+      issuer: "test-pilot",
+      audience: "test-pilot-web",
+    }));
   } catch {
     return null;
   }
