@@ -1,6 +1,7 @@
 import {
   char,
   datetime,
+  index,
   int,
   mysqlTable,
   timestamp,
@@ -29,6 +30,7 @@ export const sessions = mysqlTable("sessions", {
   revokedAt: datetime("revoked_at", { mode: "date", fsp: 3 }),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
 }, (table) => [
+  index("sessions_expires_at_idx").on(table.expiresAt),
   uniqueIndex("sessions_refresh_token_hash_unique").on(table.refreshTokenHash),
 ]);
 

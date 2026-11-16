@@ -59,7 +59,10 @@ export async function POST(request: Request) {
     }
 
     const tokens = await createAuthSession(user.id);
-    const response = NextResponse.json({ user: toUserProfile(user) }, { status: 201 });
+    const response = NextResponse.json({ user: toUserProfile(user) }, {
+      status: 201,
+      headers: { "Cache-Control": "no-store" },
+    });
     setAuthCookies(response, tokens);
     return response;
   } catch (error) {

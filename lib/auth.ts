@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, lt } from "drizzle-orm";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
@@ -39,7 +39,7 @@ function parseRefreshToken(token: string) {
   return { id, hash: hashRefreshToken(secret) };
 }
 
-async function createAccessToken(userId: number, sessionId: string) {
+async function createAccessToken(userId: number, sessionId: string, secret: Uint8Array) {
   return new SignJWT({})
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setIssuer("test-pilot")
@@ -48,16 +48,19 @@ async function createAccessToken(userId: number, sessionId: string) {
     .setJti(sessionId)
     .setIssuedAt()
     .setExpirationTime("15m")
-    .sign(getJwtSecret());
+    .sign(secret);
 }
 
 export async function createAuthSession(userId: number): Promise<AuthTokens> {
+  const jwtSecret = getJwtSecret();
   const sessionId = randomUUID();
   const refreshSecret = randomBytes(32).toString("base64url");
   const refreshToken = `${sessionId}.${refreshSecret}`;
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
 
-  await getDb().insert(sessions).values({
+  const db = getDb();
+  await db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
+  await db.insert(sessions).values({
     id: sessionId,
     userId,
     refreshTokenHash: hashRefreshToken(refreshSecret),
@@ -65,7 +68,7 @@ export async function createAuthSession(userId: number): Promise<AuthTokens> {
   });
 
   return {
-    accessToken: await createAccessToken(userId, sessionId),
+    accessToken: await createAccessToken(userId, sessionId, jwtSecret),
     refreshToken,
   };
 }
@@ -74,6 +77,7 @@ export async function rotateAuthSession(refreshToken: string): Promise<AuthToken
   const parsed = parseRefreshToken(refreshToken);
   if (!parsed) return null;
 
+  const jwtSecret = getJwtSecret();
   const db = getDb();
   const [session] = await db.select().from(sessions).where(eq(sessions.id, parsed.id)).limit(1);
   if (!session || session.revokedAt || session.expiresAt <= new Date()) return null;
@@ -102,7 +106,7 @@ export async function rotateAuthSession(refreshToken: string): Promise<AuthToken
   if (Number(result[0].affectedRows) !== 1) return null;
 
   return {
-    accessToken: await createAccessToken(session.userId, session.id),
+    accessToken: await createAccessToken(session.userId, session.id, jwtSecret),
     refreshToken: `${session.id}.${nextSecret}`,
   };
 }
@@ -125,9 +129,10 @@ export async function getAuthenticatedUser(): Promise<UserProfile | null> {
   const token = cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
   if (!token) return null;
 
+  const jwtSecret = getJwtSecret();
   let payload;
   try {
-    ({ payload } = await jwtVerify(token, getJwtSecret(), {
+    ({ payload } = await jwtVerify(token, jwtSecret, {
       algorithms: ["HS256"],
       issuer: "test-pilot",
       audience: "test-pilot-web",
