@@ -1,6 +1,11 @@
 import { hash } from "bcryptjs";
 import { NextResponse } from "next/server";
-import { createAuthSession, hasValidOrigin, setAuthCookies } from "@/lib/auth";
+import {
+  createAuthSession,
+  hasValidOrigin,
+  setAuthCookies,
+  validateAuthConfiguration,
+} from "@/lib/auth";
 import { createUser, toUserProfile } from "@/lib/users";
 
 export const runtime = "nodejs";
@@ -49,6 +54,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    validateAuthConfiguration();
     const user = await createUser({
       name,
       email,

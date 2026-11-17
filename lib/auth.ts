@@ -25,6 +25,10 @@ function getJwtSecret() {
   return new TextEncoder().encode(secret);
 }
 
+export function validateAuthConfiguration() {
+  getJwtSecret();
+}
+
 function hashRefreshToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }

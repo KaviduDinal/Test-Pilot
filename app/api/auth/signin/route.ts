@@ -1,7 +1,12 @@
 import { compare, hash } from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
-import { createAuthSession, hasValidOrigin, setAuthCookies } from "@/lib/auth";
+import {
+  createAuthSession,
+  hasValidOrigin,
+  setAuthCookies,
+  validateAuthConfiguration,
+} from "@/lib/auth";
 import { getUserByEmail, toUserProfile } from "@/lib/users";
 
 export const runtime = "nodejs";
@@ -34,6 +39,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    validateAuthConfiguration();
     const user = await getUserByEmail(email);
     const passwordHash = user?.passwordHash ?? await dummyPasswordHash;
     const passwordMatches = await compare(password, passwordHash);
