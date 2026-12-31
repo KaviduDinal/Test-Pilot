@@ -1,30 +1,42 @@
-import { db, users } from '@/db';
-import { eq } from 'drizzle-orm';
+import { eq } from "drizzle-orm";
+import { getDb, users, type User } from "@/db";
 
-export async function createOrGetUser({
-  clerkUserId,
-  email,
-  name,
-}: {
-  clerkUserId: string;
-  email?: string | null;
-  name?: string | null;
+export type UserProfile = Pick<User, "id" | "name" | "email" | "credits" | "createdAt">;
+
+export function toUserProfile(user: User): UserProfile {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    credits: user.credits,
+    createdAt: user.createdAt,
+  };
+}
+
+export async function createUser(input: {
+  name: string;
+  email: string;
+  passwordHash: string;
 }) {
-  const existing = await db.select().from(users).where(eq(users.clerkUserId, clerkUserId)).limit(1);
-  if (existing.length) return existing[0];
-
-  await db.insert(users).values({
-    name: name ?? null,
-    email: email ?? '',
-    clerkUserId,
+  const db = getDb();
+  const result = await db.insert(users).values({
+    name: input.name,
+    email: input.email,
+    passwordHash: input.passwordHash,
     credits: 0,
   });
 
-  const created = await db.select().from(users).where(eq(users.clerkUserId, clerkUserId)).limit(1);
-  return created[0] ?? null;
+  const id = Number(result[0].insertId);
+  const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
+  return user ?? null;
 }
 
-export async function getUserByClerkId(clerkUserId: string) {
-  const found = await db.select().from(users).where(eq(users.clerkUserId, clerkUserId)).limit(1);
-  return found[0] ?? null;
+export async function getUserByEmail(email: string) {
+  const [user] = await getDb().select().from(users).where(eq(users.email, email)).limit(1);
+  return user ?? null;
+}
+
+export async function getUserById(id: number) {
+  const [user] = await getDb().select().from(users).where(eq(users.id, id)).limit(1);
+  return user ?? null;
 }

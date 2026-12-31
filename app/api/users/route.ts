@@ -1,18 +1,18 @@
-import { NextResponse } from 'next/server';
-import { createOrGetUser } from '@/lib/users';
+import { NextResponse } from "next/server";
+import { getAuthenticatedUser } from "@/lib/auth";
 
-export async function POST(req: Request) {
+export async function GET() {
   try {
-    const body = await req.json();
-    const { clerkUserId, email, name } = body;
-
-    if (!clerkUserId) {
-      return NextResponse.json({ error: 'Missing clerkUserId' }, { status: 400 });
+    const user = await getAuthenticatedUser();
+    if (!user) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     }
 
-    const user = await createOrGetUser({ clerkUserId, email, name });
-    return NextResponse.json({ user });
-  } catch (err: any) {
-    return NextResponse.json({ error: String(err?.message ?? err) }, { status: 500 });
+    return NextResponse.json({ user }, {
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch (error) {
+    console.error("User profile request failed:", error);
+    return NextResponse.json({ error: "Unable to load user profile" }, { status: 500 });
   }
 }
